@@ -31,7 +31,7 @@ namespace SASMotion
                 {
                     MessageBox.Show($"引擎启动成功！\n已连接到 {port}。", "测试通过");
 
-                    // 还可以试着读一下 1 轴的位置
+                    // 还可以试着读一下 01 轴,也就是 R 轴的位置
                     double pos = _driver.GetPosition(1);
                     MessageBox.Show($"当前 1 轴位置: {pos}");
 
