@@ -7,7 +7,7 @@ namespace SASMotion
     {
         // 实例化我们的驱动引擎
         private MotionDriver _driver = new MotionDriver();
-
+        //ghskjacjk
         public MainWindow()
         {
             InitializeComponent();
@@ -22,9 +22,9 @@ namespace SASMotion
             // --- 引擎测试区 ---
             try
             {
-                // 请把 "COM3" 改成你实际连接的串口号！！！
+                // 请把 "COM5" 改成你实际连接的串口号！！！
                 // 请把 115200 改成你实际的波特率
-                string port = "COM1";
+                string port = "COM5";
                 bool success = _driver.Connect(port, 115200);
 
                 if (success)
