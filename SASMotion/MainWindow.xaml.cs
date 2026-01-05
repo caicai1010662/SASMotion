@@ -11,6 +11,7 @@ namespace SASMotion
 
             // 【关键一步】将界面的数据上下文设置为我们的 MainViewModel
             // 这样界面上的 {Binding ...} 才能找到数据
+            // xuayo 
             this.DataContext = new MainViewModel();
         }
     }
