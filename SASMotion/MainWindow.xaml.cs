@@ -1,5 +1,5 @@
 ﻿using System.Windows;
-using SASMotion.Models; // 引用刚才写的 Models
+using SASMotion.ViewModels; // 引用 ViewModels
 
 namespace SASMotion
 {
@@ -9,6 +9,9 @@ namespace SASMotion
         {
             InitializeComponent();
 
+            // 【关键一步】将界面的数据上下文设置为我们的 MainViewModel
+            // 这样界面上的 {Binding ...} 才能找到数据
+            this.DataContext = new MainViewModel();
         }
     }
 }
