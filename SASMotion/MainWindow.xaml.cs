@@ -1,17 +1,13 @@
 ﻿using System.Windows;
-using SASMotion.Models; // 引用刚才写的 Models
+using SASMotion.ViewModels; // 引用 ViewModels
 
 namespace SASMotion
 {
     public partial class MainWindow : Window
     {
-        // 实例化我们的驱动引擎
-        private MotionDriver _driver = new MotionDriver();
-
         public MainWindow()
         {
             InitializeComponent();
-        }
 
         // 当窗口加载完毕后执行
         // 注意：你可以双击界面设计器窗体边缘生成 Loaded 事件，或者直接在这里写 override
@@ -24,8 +20,7 @@ namespace SASMotion
             {
                 // 请把 "COM3" 改成你实际连接的串口号！！！
                 // 请把 115200 改成你实际的波特率
-                string port = "COM5";
-
+                string port = "COM1";
                 bool success = _driver.Connect(port, 115200);
 
                 if (success)
