@@ -1,64 +1,111 @@
-﻿<Window x:Class="SASMotion.MainWindow"
+﻿<!-- 
+    x:Class="SASMotion.MainWindow" 
+    意思是：这个界面对应的后台代码文件是 SASMotion 命名空间下的 MainWindow 类 (即 MainWindow.xaml.cs)。
+    xmlns:local="clr-namespace:SASMotion"
+    意思是：引入我们要用的本地代码空间，方便后面引用 ViewModel 等资源。
+-->
+<Window x:Class="SASMotion.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SASMotion v1.0.0" Height="450" Width="600"
-        WindowStartupLocation="CenterScreen">
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SASMotion"
+        mc:Ignorable="d"
+        Title="SASMotion   v1.0.0"
+        Height="700" Width="900"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResizeWithGrip"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        FontFamily="Microsoft"
+        FontSize="12"
+        Background="#F5F6F8"
+        Icon="/Resources/256.ico">
 
-    <!-- 主布局：上下结构 -->
-    <Grid Margin="20">
+    <!-- Grid 是最常用的布局容器。这里定义了整个窗口的骨架。-->
+    <Grid Margin="15">
+        <!-- 定义行高规则 -->
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <!-- 顶部连接区 -->
-            <RowDefinition Height="149*"/>
-            <RowDefinition Height="150*"/>
-            <!-- 中间空白区 (留给未来放六轴控制) -->
-            <RowDefinition Height="Auto"/>
-            <!-- 底部状态栏 -->
+            <!-- 第0行：顶部。Auto表示"内容多高我就多高"，不浪费空间 -->
+            <RowDefinition Height="*"/>
+            <!-- 第1行：中间。* 表示"剩下的空间全归我"，自适应拉伸 -->
+            <RowDefinition Height="40"/>
+            <!-- 第2行：底部。固定40像素高度 -->
         </Grid.RowDefinitions>
 
-        <!-- 1. 顶部连接设置区域 -->
-        <Border Grid.Row="0" BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="5" Padding="15">
+        <!--  第一部分：顶部连接设置区域 (位于第0行) -->
+        <Border Padding="15" Background="#ffff">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="端口号:" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="Bold"/>
 
-                <!-- 绑定 PortName -->
-                <TextBox Text="{Binding PortName}" Width="80" Height="26" VerticalContentAlignment="Center" Margin="0,0,15,0"/>
+                <!-- 1. 串口选择下拉框 -->
+                <TextBlock Text="串口号：" VerticalAlignment="Center" Margin="5,0,5,0" FontWeight="Bold"/>
 
-                <TextBlock Text="波特率:" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="Bold"/>
+                <!-- 
+                   ItemsSource="{Binding PortList}" -> 列表内容来自 ViewModel 的 PortList
+                   SelectedItem="{Binding PortName}" -> 选中的项会赋值给 ViewModel 的 PortName
+                -->
+                <ComboBox 
+                    ItemsSource="{Binding PortList}" 
+                    SelectedItem="{Binding PortName}"
+                    Width="80" 
+                    Height="26" 
+                    VerticalContentAlignment="Center" 
+                    Margin="0,0,5,0"/>
 
-                <!-- 绑定 BaudRate -->
-                <TextBox Text="{Binding BaudRate}" Width="80" Height="26" VerticalContentAlignment="Center" Margin="0,0,15,0"/>
+                <!-- 2. 刷新按钮 -->
+                <!-- Command绑定：点击按钮会自动触发 ViewModel 里的 RefreshPortsCommand 方法 -->
+                <Button Command="{Binding RefreshPortsCommand}" 
+                        Content="⟳" ToolTip="刷新串口列表"
+                        Width="26" Height="26" Margin="0,0,15,0" FontWeight="Bold"/>
 
-                <!-- 绑定 ConnectCommand 和 ConnectButtonText -->
+                <!-- 3. 波特率选择 -->
+                <TextBlock Text="波特率:" VerticalAlignment="Center" Margin="5,0,5,0" FontWeight="Bold"/>
+                <ComboBox ItemsSource="{Binding BaudRateList}"
+                          SelectedItem="{Binding BaudRate}"
+                          Width="80" Height="26" VerticalContentAlignment="Center" Margin="0,0,15,0"/>
+
+                <!-- 4. 连接/断开按钮 -->
+                <!-- Content绑定：按钮上的文字会根据连接状态自动变 (连接设备/断开连接) -->
                 <Button Command="{Binding ConnectCommand}" 
                         Content="{Binding ConnectButtonText}"
                         Width="100" Height="30" 
-                        Background="#007ACC" Foreground="White" FontWeight="Bold"/>
+                        Background="#2e7cee" Foreground="White" FontWeight="Bold" BorderThickness="0"/>
             </StackPanel>
         </Border>
 
-        <!-- 2. 中间区域 (暂时留白，放个大字) -->
-        <!-- 2. 中间区域：六轴控制矩阵 -->
-        <Grid Grid.Row="1" Margin="0,10,0,10" Grid.RowSpan="2">
-            <!-- 这里暂时只放第 1 轴的控制卡片 -->
+        <!-- ==============================================
+             第二部分：中间六轴控制区域 (位于第1行)
+             ============================================== -->
+        <Grid Grid.Row="1" Margin="0,20">
+
+            <!-- 这里放置第 1 轴的控制卡片 -->
             <Border Background="White" BorderBrush="#E0E0E0" BorderThickness="1" 
-                    CornerRadius="8" Width="200" Height="150" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <!-- 如果要阴影效果需额外引用，这里为了简单先去掉Effect -->
+                    CornerRadius="8" Width="250" Height="180" 
+                    HorizontalAlignment="Left" VerticalAlignment="Top">
 
-                <StackPanel Margin="10">
-                    <!-- 标题 -->
-                    <TextBlock Text="第 1 轴 (Axis 01)" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                <StackPanel Margin="15">
+                    <!-- 卡片标题 -->
+                    <TextBlock Text="R 轴" FontWeight="Bold" FontSize="18" Foreground="Black" 
+                               HorizontalAlignment="Center" Margin="0,0,0,15"/>
 
-                    <!-- 实时位置显示 -->
-                    <Border Background="#F5F5F5" CornerRadius="4" Padding="5" Margin="0,0,0,10">
+                    <!-- 实时位置显示框 -->
+                    <Border Background="#F9F9F9" CornerRadius="4" Padding="8" Margin="0,0,0,15" BorderBrush="#EEE" BorderThickness="1">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <TextBlock Text="位置: " Foreground="Gray"/>
-                            <TextBlock Text="{Binding Axis1Pos, StringFormat=F3}" FontWeight="Bold" Foreground="#333" FontSize="18"/>
-                            <TextBlock Text=" mm" Foreground="Gray" VerticalAlignment="Bottom"/>
+                            <TextBlock Text="位置: " Foreground="Gray" VerticalAlignment="Center"/>
+
+                            <!-- 
+                                StringFormat=F3：这是格式化字符串的魔法。
+                                F3 意思保留3位小数。例如 10.12345 会显示为 10.123
+                            -->
+                            <TextBlock Text="{Binding Axis1Pos, StringFormat=F3}" 
+                                       FontWeight="Bold" Foreground="#007ACC" FontSize="24" Margin="5,0"/>
+
+                            <TextBlock Text="°" Foreground="Gray" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
                         </StackPanel>
                     </Border>
 
-                    <!-- 控制按钮 -->
+                    <!-- 控制按钮组 (一行三列) -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -66,31 +113,43 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- 负向点动 -->
-                        <RepeatButton Grid.Column="0" Content="-" FontWeight="Bold" FontSize="16" Height="40" Margin="2"
-                              Command="{Binding JogBackwardCommand}"/>
+                        <!-- 
+                            RepeatButton (重复按钮)：这是点动的神器！
+                            Delay="500" -> 按下后，等500毫秒才开始连续触发（防误触）
+                            Interval="100" -> 之后每隔100毫秒触发一次命令（实现连续点动）
+                        -->
+                        <RepeatButton Grid.Column="0" Content="-" FontWeight="Bold" FontSize="20" Height="40" Margin="2"
+                                      Interval="100" Delay="500"
+                                      Command="{Binding JogBackwardCommand}"/>
 
-                        <!-- 停止 -->
-                        <Button Grid.Column="1" Content="STOP" Foreground="Red" FontWeight="Bold" Height="40" Margin="2"
-                        Command="{Binding StopCommand}"/>
+                        <!-- 停止按钮 -->
+                        <Button Grid.Column="1" Content="STOP" Foreground="White" Background="#D9534F" 
+                                FontWeight="Bold" Height="40" Margin="2" BorderThickness="0"
+                                Command="{Binding StopCommand}"/>
 
                         <!-- 正向点动 -->
-                        <RepeatButton Grid.Column="2" Content="+" FontWeight="Bold" FontSize="16" Height="40" Margin="2"
-                              Command="{Binding JogForwardCommand}"/>
+                        <RepeatButton Grid.Column="2" Content="+" FontWeight="Bold" FontSize="20" Height="40" Margin="2"
+                                      Interval="100" Delay="500"
+                                      Command="{Binding JogForwardCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
         </Grid>
 
-        <!-- 3. 底部状态栏 -->
-        <StatusBar Grid.Row="3" Background="#F0F0F0" Padding="5">
+        <!-- ==============================================
+             第三部分：底部状态栏 (位于第2行)
+             ============================================== -->
+        <StatusBar Grid.Row="2" Background="#F0F0F0" Padding="5">
             <StatusBarItem>
-                <TextBlock Text="状态:" FontWeight="Bold"/>
+                <TextBlock Text="系统状态:" FontWeight="Bold" Foreground="Black"/>
             </StatusBarItem>
-            <!-- 绑定 StatusMessage -->
+            
+
+            <!-- 显示后台传来的提示消息 (如：连接成功、移动中...) -->
             <StatusBarItem>
-                <TextBlock Text="{Binding StatusMessage}" Foreground="Blue"/>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#007ACC"/>
             </StatusBarItem>
         </StatusBar>
+
     </Grid>
 </Window>

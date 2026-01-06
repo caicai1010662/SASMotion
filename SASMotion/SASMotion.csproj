@@ -11,8 +11,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Resources\128.ico" />
+    <None Remove="Resources\256.ico" />
+    <None Remove="Resources\300.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\256.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Views\" />
     <Folder Include="Assets\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="10.0.1" />
   </ItemGroup>
 
   <ItemGroup>
