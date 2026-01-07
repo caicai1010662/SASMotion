@@ -130,24 +130,58 @@ namespace SASMotion.ViewModels
         }
 
         // 逻辑：连接或断开
+        //private void ConnectOrDisconnect()
+        //{
+        //    if (IsConnected)
+        //    {
+        //        // --- 断开逻辑 ---
+        //        _isMonitoring = false; // 1. 停止监控
+        //        _driver.Disconnect();  // 2. 断开硬件
+        //        IsConnected = false;   // 3. 更新状态
+        //        StatusMessage = "已断开连接";
+        //    }
+        //    else
+        //    {
+        //        // --- 连接逻辑 ---
+        //        if (string.IsNullOrEmpty(PortName))
+        //        {
+        //            StatusMessage = "请先选择串口！";
+        //            return;
+        //        }
+
+        //        try
+        //        {
+        //            bool success = _driver.Connect(PortName, BaudRate);
+        //            if (success)
+        //            {
+        //                IsConnected = true;
+        //                StatusMessage = $"成功连接到 {PortName}";
+        //                StartMonitoring(); // 连接成功后，启动监控
+        //            }
+        //            else
+        //            {
+        //                StatusMessage = "连接失败，请检查被占用或参数错误";
+        //            }
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            StatusMessage = $"连接异常: {ex.Message}";
+        //        }
+        //    }
+        //}
+
         private void ConnectOrDisconnect()
         {
             if (IsConnected)
             {
-                // --- 断开逻辑 ---
-                _isMonitoring = false; // 1. 停止监控
-                _driver.Disconnect();  // 2. 断开硬件
-                IsConnected = false;   // 3. 更新状态
+                _isMonitoring = false;
+                _driver.Disconnect();
+                IsConnected = false;
                 StatusMessage = "已断开连接";
             }
             else
             {
-                // --- 连接逻辑 ---
-                if (string.IsNullOrEmpty(PortName))
-                {
-                    StatusMessage = "请先选择串口！";
-                    return;
-                }
+                if (string.IsNullOrEmpty(PortName)) return;
 
                 try
                 {
@@ -156,11 +190,32 @@ namespace SASMotion.ViewModels
                     {
                         IsConnected = true;
                         StatusMessage = $"成功连接到 {PortName}";
-                        StartMonitoring(); // 连接成功后，启动监控
+
+                        // ========== 核心修改：连接成功后弹出参数窗口 ==========
+
+                        // 1. 在 UI 线程运行窗口 (防止跨线程报错)
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            var paramVM = new ParameterSettingViewModel(_driver);
+                            var paramWindow = new ParameterWindow();
+                            paramWindow.DataContext = paramVM;
+
+                            // 设置主窗口为父窗口，使其居中
+                            paramWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+                            // 绑定关闭事件
+                            paramVM.RequestClose += () => paramWindow.Close();
+
+                            // 模态显示 (必须关掉参数窗口才能操作主界面)
+                            paramWindow.ShowDialog();
+                        });
+                        // ====================================================
+
+                        StartMonitoring();
                     }
                     else
                     {
-                        StatusMessage = "连接失败，请检查被占用或参数错误";
+                        StatusMessage = "连接失败，请检查串口占用";
                     }
                 }
                 catch (Exception ex)
@@ -169,6 +224,7 @@ namespace SASMotion.ViewModels
                 }
             }
         }
+
 
         // 逻辑：后台监控位置
         private void StartMonitoring()
