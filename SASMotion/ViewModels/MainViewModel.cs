@@ -5,6 +5,7 @@ using System.IO.Ports;              // 用于获取串口列表
 using System.Linq;                  // 用于排序
 using System.Threading.Tasks;       // 用于后台线程
 using System.Windows.Input;         // 用于命令接口
+using System.Diagnostics; // 引入调试工具箱
 
 namespace SASMotion.ViewModels
 {
@@ -227,6 +228,45 @@ namespace SASMotion.ViewModels
 
 
         // 逻辑：后台监控位置
+        //private void StartMonitoring()
+        //{
+        //    _isMonitoring = true;
+        //    Task.Run(async () =>
+        //    {
+        //        while (_isMonitoring && IsConnected)
+        //        {
+        //            // 假设 MotionDriver 有 GetPosition 方法
+        //            // 如果 MotionDriver 还没写这个方法，这里会报错，我们下一步解决
+        //            double pos = _driver.GetPosition(1);
+
+        //            // 更新界面 (自动切回 UI 线程，或者通过 SetProperty 通知)
+        //            Axis1Pos = pos;
+
+        //            await Task.Delay(100); // 休息100毫秒
+        //        }
+        //    });
+        //}
+
+        // ==========================================
+        // ★★★ 新增：自动刷新开关 ★★★
+        // ==========================================
+        private bool _isAutoRefresh = true; // 默认打钩
+        public bool IsAutoRefresh
+        {
+            get => _isAutoRefresh;
+            set => SetProperty(ref _isAutoRefresh, value);
+        }
+
+        // ★★★ 新增：刷新间隔 (毫秒) ★★★
+        private int _refreshInterval = 100; // 默认 100ms
+        public int RefreshInterval
+        {
+            get => _refreshInterval;
+            set => SetProperty(ref _refreshInterval, value);
+        }
+
+
+        // 修改 StartMonitoring 方法
         private void StartMonitoring()
         {
             _isMonitoring = true;
@@ -234,17 +274,35 @@ namespace SASMotion.ViewModels
             {
                 while (_isMonitoring && IsConnected)
                 {
-                    // 假设 MotionDriver 有 GetPosition 方法
-                    // 如果 MotionDriver 还没写这个方法，这里会报错，我们下一步解决
-                    double pos = _driver.GetPosition(1);
+                    // 1. 如果没勾选自动刷新，就休息
+                    if (!IsAutoRefresh)
+                    {
+                        await Task.Delay(200);
+                        continue;
+                    }
 
-                    // 更新界面 (自动切回 UI 线程，或者通过 SetProperty 通知)
-                    Axis1Pos = pos;
+                    try
+                    {
+                        // 2. 读位置 (假设读第1轴，或者您可以遍历读所有轴)
+                        // 注意：如果之前是单轴代码，这里读单轴；
+                        // 如果之前改成了 Axes 列表，这里应该是 foreach(var axis in Axes) axis.RefreshPosition();
+                        // 这里为了演示，保持您刚才贴的代码逻辑：
+                        double pos = _driver.GetPosition(1);
+                        Axis1Pos = pos;
+                    }
+                    catch { }
 
-                    await Task.Delay(100); // 休息100毫秒
+                    // ★★★ 核心修改：使用动态时间 ★★★
+                    // 为了安全，限制最小延时 10ms，防止设成 0 把 CPU 跑满
+                    int delay = RefreshInterval < 10 ? 10 : RefreshInterval;
+
+                    // ★★★ 新增这一行 ★★★
+                    //Debug.WriteLine($"[后台线程] 实时监控中，当前 Delay = {delay} ms");
+                    await Task.Delay(delay);
                 }
             });
         }
+
 
         // 逻辑：点动
         private void JogAxis(int axisIndex, bool isForward)

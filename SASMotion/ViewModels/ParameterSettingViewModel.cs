@@ -10,12 +10,13 @@ namespace SASMotion.ViewModels
     public class AxisParamItem : NotificationObject
     {
         public int AxisIndex { get; set; } // 1, 2...
-        public string AxisName { get; set; } // "01", "02"...
+        public string AxisName { get; set; } = string.Empty; // "01", "02"...
 
         // 单位下拉框
-        public ObservableCollection<string> UnitOptions { get; } = new ObservableCollection<string> { "mm", "inch", "deg" };
-
-        private string _selectedUnit = "mm";
+        //public ObservableCollection<string> UnitOptions { get; } = new ObservableCollection<string> { "mm" };
+        
+        // 单位：初始为空，读取后变为 mm
+        private string _selectedUnit = "";
         public string SelectedUnit
         {
             get => _selectedUnit;
@@ -77,7 +78,10 @@ namespace SASMotion.ViewModels
                 AxisParams.Add(new AxisParamItem
                 {
                     AxisIndex = i,
-                    AxisName = i.ToString("D2") // "D2" 表示两位数字，补零
+                    AxisName = i.ToString("D2"), // "D2" 表示两位数字，补零
+                    SelectedUnit = "",
+                    Subdivision = 0,
+                    Pitch = 0
                 });
             }
 
@@ -85,7 +89,7 @@ namespace SASMotion.ViewModels
             SetCommand = new RelayCommand(obj => WriteAll());
 
             // 窗口打开时，自动先读取一次，填充界面
-            if (_driver.IsConnected) ReadAll();
+            //if (_driver.IsConnected) ReadAll();
         }
 
         // 逻辑：读取所有轴参数 -> 界面显示
@@ -101,6 +105,7 @@ namespace SASMotion.ViewModels
                     item.Pitch = pitch;
                     item.Accel = acc;
                     item.Decel = dec;
+                    item.SelectedUnit = "mm"; // 目前只有 mm 单位
                 }
                 // 读取成功可以不弹窗，静默更新即可，体验更好
             }
@@ -121,7 +126,7 @@ namespace SASMotion.ViewModels
                     _driver.SetAxisParam(item.AxisIndex, item.Subdivision, item.Pitch, item.Accel, item.Decel);
                     _driver.SaveParamToFlash(item.AxisIndex);
                 }
-                MessageBox.Show("参数已成功设置并保存！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("参数配置已下发并保存！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
