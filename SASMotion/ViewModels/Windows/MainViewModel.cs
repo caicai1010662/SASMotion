@@ -33,9 +33,16 @@ namespace SASMotion.ViewModels.Windows
             RefreshPortsCommand = new RelayCommand(obj => ScanPorts());
 
             // 简单的点动命令
-            JogForwardCommand = new RelayCommand(obj => JogAxis(1, true));
-            JogBackwardCommand = new RelayCommand(obj => JogAxis(1, false));
+            //JogForwardCommand = new RelayCommand(obj => JogAxis(1, true));
+            //JogBackwardCommand = new RelayCommand(obj => JogAxis(1, false));
             StopCommand = new RelayCommand(obj => StopAxis(1));
+
+            // ★★★ 初始化 6 个轴的 ViewModel ★★★
+            Axes = new ObservableCollection<AxisControlViewModel>();
+            for (int i = 1; i <= 6; i++)
+            {
+                Axes.Add(new AxisControlViewModel(_driver, i));
+            }
 
             // 软件启动时，先扫一遍串口
             ScanPorts();
@@ -110,14 +117,17 @@ namespace SASMotion.ViewModels.Windows
             set => SetProperty(ref _axis1Pos, value);
         }
 
+        // ★★★ 新增：6轴战队 ★★★
+        public ObservableCollection<AxisControlViewModel> Axes { get; set; }
+
         #endregion
 
         #region 命令定义
 
         public ICommand ConnectCommand { get; }
         public ICommand RefreshPortsCommand { get; }
-        public ICommand JogForwardCommand { get; }
-        public ICommand JogBackwardCommand { get; }
+        //public ICommand JogForwardCommand { get; }
+        //public ICommand JogBackwardCommand { get; }
         public ICommand StopCommand { get; }
 
         #endregion
@@ -215,14 +225,15 @@ namespace SASMotion.ViewModels.Windows
 
                     try
                     {
-                        // 3. 读取第1轴位置
-                        double pos = _driver.GetPosition(1);
+                        // ★★★ 核心升级：遍历更新 6 个轴的位置 ★★★
+                        foreach (var axis in Axes)
+                        {
+                            double pos = _driver.GetPosition(axis.AxisIndex);
+                            axis.CurrentPosition = pos; // 更新子VM，界面会自动变
+                        }
 
-                        // 4. 更新到界面 (SetProperty 内部处理了 UI 通知)
-                        Axis1Pos = pos;
-
-                        // 调试输出 (如果您开启了追踪点)
-                        // Debug.WriteLine($"Pos: {pos}");
+                        // 同时更新第1轴到主显示 (保留原逻辑)
+                        Axis1Pos = Axes[0].CurrentPosition;
                     }
                     catch
                     {
@@ -235,22 +246,23 @@ namespace SASMotion.ViewModels.Windows
             });
         }
 
-        /// <summary>
-        /// 点动逻辑
-        /// </summary>
-        private void JogAxis(int axisIndex, bool isForward)
-        {
-            if (!IsConnected) return;
-            double dist = isForward ? 5.0 : -5.0; // 模拟每次动 5mm
-            try
-            {
-                _driver.MoveAxisRelative(axisIndex, dist);
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"移动失败: {ex.Message}";
-            }
-        }
+        ///// <summary>
+        ///// 点动逻辑
+        ///// </summary>
+        //private void JogAxis(int axisIndex, bool isForward)
+        //{
+        //    if (!IsConnected) return;
+        //    double dist = isForward ? 5.0 : -5.0; // 模拟每次动 5mm
+        //    try
+        //    {
+        //        _driver.MoveAxisRelative(axisIndex, dist);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        StatusMessage = $"移动失败: {ex.Message}";
+        //    }
+        //}
+
 
         /// <summary>
         /// 停止逻辑

@@ -3,6 +3,20 @@ using ftcoreimccs; // 引用厂家提供的底层 DLL
 
 namespace SASMotion.Models
 {
+    /*
+     计划（伪代码，详细）：
+     1. 在现有 MotionDriver 类中新增点动与绝对运动相关方法：
+        - SetAxisVelocity(axisIndex, velocity)
+        - MoveAxisAbsolute(axisIndex, position)
+        - JogForward(axisIndex)
+        - JogBackward(axisIndex)
+     2. 所有方法在调用底层接口前都要调用 CheckConnection() 检查连接。
+     3. axisIndex 格式化为两位字符串 axisStr = axisIndex.ToString("D2")
+     4. 调用底层接口后，检查返回值是否等于 ftcoreimc.FT_SUCCESS，否则抛出异常（消息包含轴号与操作信息）。
+     5. 保持现有方法和代码风格一致（使用中文异常信息，4 空格缩进）。
+     6. 如果 StopAxis 已存在则不重复添加（保持原有实现）。
+    */
+
     /// <summary>
     /// 【核心引擎】运动控制驱动类
     /// <para>职责：全权负责与硬件板卡的通信。</para>
@@ -79,6 +93,65 @@ namespace SASMotion.Models
 
             if (ret != ftcoreimc.FT_SUCCESS)
                 throw new Exception($"移动失败，错误码: {ret}");
+        }
+
+        // --- ★★★ 新增：点动与绝对运动支持 ★★★ ---
+
+        /// <summary>
+        /// 设置轴的速度
+        /// </summary>
+        public void SetAxisVelocity(int axisIndex, float velocity)
+        {
+            CheckConnection();
+            string axisStr = axisIndex.ToString("D2");
+            // 调用底层设置速度接口
+            int ret = ftcoreimc.fti_set_vel(_handle, axisStr, velocity);
+            if (ret != ftcoreimc.FT_SUCCESS) throw new Exception($"轴{axisStr} 速度设置失败，错误码: {ret}");
+        }
+
+        /// <summary>
+        /// 绝对运动 (走到指定坐标)
+        /// </summary>
+        public void MoveAxisAbsolute(int axisIndex, float position)
+        {
+            CheckConnection();
+            string axisStr = axisIndex.ToString("D2");
+            int ret = ftcoreimc.fti_single_moveabs(_handle, axisStr, position);
+            if (ret != ftcoreimc.FT_SUCCESS) throw new Exception($"轴{axisStr} 绝对运动指令失败，错误码: {ret}");
+        }
+
+        /// <summary>
+        /// 开始向正方向点动 (一直跑，直到叫停)
+        /// </summary>
+        public void JogForward(int axisIndex)
+        {
+            CheckConnection();
+            string axisStr = axisIndex.ToString("D2");
+            // jogright 通常代表正向
+            int ret = ftcoreimc.fti_single_jogright(_handle, axisStr);
+            if (ret != ftcoreimc.FT_SUCCESS) throw new Exception($"轴{axisStr} 正向点动失败，错误码: {ret}");
+        }
+
+        /// <summary>
+        /// 开始向负方向点动 (一直跑，直到叫停)
+        /// </summary>
+        public void JogBackward(int axisIndex)
+        {
+            CheckConnection();
+            string axisStr = axisIndex.ToString("D2");
+            // jogleft 通常代表负向
+            int ret = ftcoreimc.fti_single_jogleft(_handle, axisStr);
+            if (ret != ftcoreimc.FT_SUCCESS) throw new Exception($"轴{axisStr} 负向点动失败，错误码: {ret}");
+        }
+
+        /// <summary>
+        /// 单轴停止
+        /// </summary>
+        public void StopAxis(int axisIndex)
+        {
+            CheckConnection();
+            string axisStr = axisIndex.ToString("D2");
+            _ = ftcoreimc.fti_single_stop(_handle, axisStr);
         }
 
         /// <summary>
