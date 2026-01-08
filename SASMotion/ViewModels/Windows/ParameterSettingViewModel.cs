@@ -1,21 +1,21 @@
 ﻿using SASMotion.Models;
+using SASMotion.ViewModels.Base; // 引用刚才优化过的基类
 using System;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 
-namespace SASMotion.ViewModels
+namespace SASMotion.ViewModels.Windows
 {
-    // 行数据模型
+    /// <summary>
+    /// 【数据模型】表格里的一行数据
+    /// </summary>
     public class AxisParamItem : NotificationObject
     {
-        public int AxisIndex { get; set; } // 1, 2...
-        public string AxisName { get; set; } = string.Empty; // "01", "02"...
+        public int AxisIndex { get; set; } // 轴号数字 (1, 2...)
+        public string AxisName { get; set; } = string.Empty; // 轴号显示 ("01", "02"...)
 
-        // 单位下拉框
-        //public ObservableCollection<string> UnitOptions { get; } = new ObservableCollection<string> { "mm" };
-        
-        // 单位：初始为空，读取后变为 mm
+        // 单位：默认是空字符串(界面显示下划线)，读取成功后才显示 "mm"
         private string _selectedUnit = "";
         public string SelectedUnit
         {
@@ -23,7 +23,7 @@ namespace SASMotion.ViewModels
             set => SetProperty(ref _selectedUnit, value);
         }
 
-        // 细分
+        // 细分 (Subdivision)
         private int _subdivision;
         public int Subdivision
         {
@@ -31,7 +31,7 @@ namespace SASMotion.ViewModels
             set => SetProperty(ref _subdivision, value);
         }
 
-        // 螺距
+        // 螺距 (Pitch)
         private float _pitch;
         public float Pitch
         {
@@ -56,83 +56,99 @@ namespace SASMotion.ViewModels
         }
     }
 
-    // 窗口 ViewModel
+    /// <summary>
+    /// 【ViewModel】参数设置窗口的大脑
+    /// <para>负责处理表格数据的读取、写入逻辑</para>
+    /// </summary>
     public class ParameterSettingViewModel : NotificationObject
     {
         private readonly MotionDriver _driver;
-        public Action? RequestClose; // 这里的关闭现在主要交给窗口右上角的X
 
+        // 这是一个列表，界面上的表格会自动绑定它，自动生成 6 行
         public ObservableCollection<AxisParamItem> AxisParams { get; set; }
 
-        public ICommand ReadCommand { get; }
-        public ICommand SetCommand { get; }
+        public ICommand ReadCommand { get; } // 对应界面的"READ"按钮
+        public ICommand SetCommand { get; }  // 对应界面的"APPLY"按钮
 
+        // 构造函数：注入驱动器实例
         public ParameterSettingViewModel(MotionDriver driver)
         {
             _driver = driver;
             AxisParams = new ObservableCollection<AxisParamItem>();
 
-            // 初始化 6 行，命名为 01 - 06
+            // 初始化 6 行空白数据
             for (int i = 1; i <= 6; i++)
             {
                 AxisParams.Add(new AxisParamItem
                 {
                     AxisIndex = i,
-                    AxisName = i.ToString("D2"), // "D2" 表示两位数字，补零
-                    SelectedUnit = "",
+                    AxisName = i.ToString("D2"), // 格式化为 "01"
+                    SelectedUnit = "",           // 初始为空
                     Subdivision = 0,
                     Pitch = 0
                 });
             }
 
-            ReadCommand = new RelayCommand(obj => ReadAll());
-            SetCommand = new RelayCommand(obj => WriteAll());
-
-            // 窗口打开时，自动先读取一次，填充界面
-            //if (_driver.IsConnected) ReadAll();
+            // 绑定命令
+            ReadCommand = new RelayCommand(obj => ReadAllParams());
+            SetCommand = new RelayCommand(obj => WriteAllParams());
         }
 
-        // 逻辑：读取所有轴参数 -> 界面显示
-        private void ReadAll()
+        /// <summary>
+        /// 逻辑：从硬件读取所有参数
+        /// </summary>
+        private void ReadAllParams()
         {
-            if (!_driver.IsConnected) return;
+            if (!_driver.IsConnected)
+            {
+                MessageBox.Show("设备未连接，无法读取！", "警告", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             try
             {
+                // 遍历 6 行，逐个去读
                 foreach (var item in AxisParams)
                 {
+                    // 调用底层驱动读取
                     var (div, pitch, acc, dec) = _driver.GetAxisParam(item.AxisIndex);
+
+                    // 更新界面显示
                     item.Subdivision = div;
                     item.Pitch = pitch;
                     item.Accel = acc;
                     item.Decel = dec;
-                    item.SelectedUnit = "mm"; // 目前只有 mm 单位
+                    item.SelectedUnit = "mm"; // 读取成功，单位亮起
                 }
-                // 读取成功可以不弹窗，静默更新即可，体验更好
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"读取失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"读取过程中发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        // 逻辑：界面显示 -> 写入所有轴参数 -> 保存到Flash
-        private void WriteAll()
+        /// <summary>
+        /// 逻辑：将界面参数写入硬件并保存
+        /// </summary>
+        private void WriteAllParams()
         {
             if (!_driver.IsConnected) return;
+
             try
             {
                 foreach (var item in AxisParams)
                 {
+                    // 1. 设置参数到内存
                     _driver.SetAxisParam(item.AxisIndex, item.Subdivision, item.Pitch, item.Accel, item.Decel);
+                    // 2. 烧录到 Flash (掉电不丢)
                     _driver.SaveParamToFlash(item.AxisIndex);
                 }
-                MessageBox.Show("参数配置已下发并保存！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("所有参数已成功下发并保存！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"设置失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"写入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
 }
-
