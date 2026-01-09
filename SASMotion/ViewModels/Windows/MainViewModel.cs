@@ -41,7 +41,52 @@ namespace SASMotion.ViewModels.Windows
             Axes = new ObservableCollection<AxisControlViewModel>();
             for (int i = 1; i <= 6; i++)
             {
-                Axes.Add(new AxisControlViewModel(_driver, i));
+                //Axes.Add(new AxisControlViewModel(_driver, i));
+                // 1. 创建轴对象
+                var axis = new AxisControlViewModel(_driver, i);
+
+                // 2. ★★★ 根据轴号，分别配置"户口信息" ★★★
+                switch (i)
+                {
+                    case 1: // 轴 01: [-180, +180] 度
+                        axis.MinLimit = -180;
+                        axis.MaxLimit = 180;
+                        axis.Unit = "°";
+                        break;
+
+                    case 2: // 轴 02: [0, 200] mm
+                        axis.MinLimit = 0;
+                        axis.MaxLimit = 200;
+                        axis.Unit = "mm";
+                        break;
+
+                    case 3: // 轴 03: [0, 200] mm
+                        axis.MinLimit = 0;
+                        axis.MaxLimit = 200;
+                        axis.Unit = "mm";
+                        break;
+
+                    case 4: // 轴 04: [0, 75] mm
+                        axis.MinLimit = 0;
+                        axis.MaxLimit = 75;
+                        axis.Unit = "mm";
+                        break;
+
+                    case 5: // 轴 05: [0, 90] 度
+                        axis.MinLimit = 0;
+                        axis.MaxLimit = 90;
+                        axis.Unit = "°";
+                        break;
+
+                    case 6: // 轴 06: [0, 50] mm
+                        axis.MinLimit = 0;
+                        axis.MaxLimit = 50;
+                        axis.Unit = "mm";
+                        break;
+                }
+
+                // 3. 加入列表
+                Axes.Add(axis);
             }
 
             // 软件启动时，先扫一遍串口

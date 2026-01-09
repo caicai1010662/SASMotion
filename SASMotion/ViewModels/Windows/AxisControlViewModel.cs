@@ -21,7 +21,7 @@ namespace SASMotion.ViewModels.Windows
 
         public int AxisIndex { get; }      // 1, 2...
         public string AxisName { get; }    // "01", "02"...
-        public string Unit { get; set; } = "mm"; // 单位
+        //public string Unit { get; set; } = "mm"; // 单位
 
         // 当前位置 (只读，由MainViewModel更新)
         private double _currentPosition;
@@ -33,10 +33,33 @@ namespace SASMotion.ViewModels.Windows
 
         // 设置速度 (输入框)
         private float _targetSpeed = 1.0f; // 默认速度
+
+        // 定义常量限制
+        private const float MAX_SPEED = 5.0f;
+        private const float MIN_SPEED = 0.001f;
+
         public float TargetSpeed
         {
             get => _targetSpeed;
-            set => SetProperty(ref _targetSpeed, value);
+            //set => SetProperty(ref _targetSpeed, value);
+            // 修改后的代码：
+            set
+            {
+                // 1. 钳制逻辑：超出的切掉
+                float clampedValue = value;
+                if (clampedValue >= MAX_SPEED) clampedValue = MAX_SPEED;
+                if (clampedValue <= MIN_SPEED) clampedValue = MIN_SPEED;
+
+
+                if (SetProperty(ref _targetSpeed, clampedValue))
+                {
+                    // ★★★ 核心逻辑：值一变，立马下发给硬件 ★★★
+                    if (_driver.IsConnected)
+                    {
+                        try { _driver.SetAxisVelocity(AxisIndex, _targetSpeed); } catch { }
+                    }
+                }
+            }
         }
 
         // 目标绝对位置 (输入框)
@@ -78,6 +101,18 @@ namespace SASMotion.ViewModels.Windows
         private void StartJog(bool isPositive)
         {
             if (!_driver.IsConnected) return;
+
+            // 检查正向限位
+            if (isPositive && CurrentPosition >= MaxLimit - 1)
+            {
+                return; // 到了最大值，禁止正向跑
+            }
+            // 检查负向限位
+            if (!isPositive && CurrentPosition <= MinLimit + 1)
+            {
+                return; // 到了最小值，禁止负向跑
+            }
+
             try
             {
                 // 1. 先下发速度
@@ -91,15 +126,21 @@ namespace SASMotion.ViewModels.Windows
                 Debug.WriteLine($"[发生错误] 时间:{DateTime.Now}, 原因:{ex.Message}");
             }
         }
-        /// <summary>
-        /// 
-        /// </summary>
-
 
 
         private void ExecuteMoveAbs()
         {
             if (!_driver.IsConnected) return;
+
+            // 检查：使用 MaxLimit 和 MinLimit 变量，而不是常量
+            if (TargetPosition > MaxLimit || TargetPosition < MinLimit)
+            {
+                MessageBox.Show($"目标位置 {TargetPosition} 超出行程！\n" +
+                                $"当前轴 ({AxisName}) 允许范围: {MinLimit} ~ {MaxLimit} {Unit}",
+                                "软限位警告", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             try
             {
                 // 1. 先下发速度
@@ -118,5 +159,14 @@ namespace SASMotion.ViewModels.Windows
             if (!_driver.IsConnected) return;
             _driver.StopAxis(AxisIndex);
         }
+
+
+        //// 定义软限位
+        // ★★★ 1. 新增：每个轴独有的限位和单位 ★★★
+        public double MinLimit { get; set; }
+        public double MaxLimit { get; set; }
+        public string Unit { get; set; } = "mm"; // 默认为 mm，稍后我们会改它
+
+
     }
 }

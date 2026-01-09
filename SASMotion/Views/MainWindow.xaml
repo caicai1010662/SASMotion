@@ -196,9 +196,9 @@
                         <!--  分割线  -->
                         <Border
                             Grid.ColumnSpan="5"
+                            VerticalAlignment="Bottom"
                             BorderBrush="Black"
-                            BorderThickness="0,0,0,2"
-                            VerticalAlignment="Bottom" />
+                            BorderThickness="0,0,0,2" />
                     </Grid>
 
                     <!--  动态生成 6 行  -->
@@ -237,23 +237,23 @@
                                             Background="Red"
                                             BorderThickness="0"
                                             Content="+"
-                                            Foreground="White"
                                             FontWeight="Bold"
+                                            Foreground="White"
                                             PreviewMouseLeftButtonDown="BtnJogPos_Down"
                                             PreviewMouseLeftButtonUp="BtnJog_Up" />
 
                                         <!--  位置读数  -->
                                         <TextBlock
                                             Width="80"
+                                            VerticalAlignment="Center"
                                             FontSize="16"
                                             FontWeight="Bold"
                                             Text="{Binding CurrentPosition, StringFormat=F3}"
-                                            TextAlignment="Center"
-                                            VerticalAlignment="Center" />
+                                            TextAlignment="Center" />
                                         <TextBlock
                                             Margin="2,0"
                                             VerticalAlignment="Center"
-                                            Text="mm" />
+                                            Text="{Binding Unit}" />
 
                                         <!--  ★★★ 负向点动 (-) - 改为 Button 带事件  ★★★  -->
                                         <Button
@@ -263,8 +263,8 @@
                                             Background="Red"
                                             BorderThickness="0"
                                             Content="-"
-                                            Foreground="White"
                                             FontWeight="Bold"
+                                            Foreground="White"
                                             PreviewMouseLeftButtonDown="BtnJogNeg_Down"
                                             PreviewMouseLeftButtonUp="BtnJog_Up" />
                                     </StackPanel>
@@ -286,7 +286,11 @@
                                             Margin="5,0,0,0"
                                             VerticalAlignment="Center"
                                             FontWeight="Bold"
-                                            Text="mm/s" />
+                                            Text="{Binding Unit}" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontWeight="Bold"
+                                            Text="/s" />
                                     </StackPanel>
 
                                     <!--  4. 运动至绝对位置  -->
@@ -309,8 +313,8 @@
                                             BorderThickness="0"
                                             Command="{Binding MoveAbsCommand}"
                                             Content="Go"
-                                            Foreground="White"
-                                            FontWeight="Bold" />
+                                            FontWeight="Bold"
+                                            Foreground="White" />
                                     </StackPanel>
 
                                     <!--  5. 单轴停止  -->
@@ -323,15 +327,15 @@
                                         BorderThickness="2"
                                         Command="{Binding StopSingleCommand}"
                                         Content="停止"
-                                        Foreground="White"
-                                        FontWeight="Bold" />
+                                        FontWeight="Bold"
+                                        Foreground="White" />
 
                                     <!--  行分割线  -->
                                     <Border
                                         Grid.ColumnSpan="5"
+                                        VerticalAlignment="Bottom"
                                         BorderBrush="Black"
-                                        BorderThickness="0,0,0,1"
-                                        VerticalAlignment="Bottom" />
+                                        BorderThickness="0,0,0,1" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -346,13 +350,13 @@
                 Background="Blue"
                 BorderThickness="0"
                 Command="{Binding StopCommand}"
-                Foreground="White"
                 FontSize="28"
-                FontWeight="Bold">
+                FontWeight="Bold"
+                Foreground="White">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock
-                        HorizontalAlignment="Center"
                         Margin="0,10,0,0"
+                        HorizontalAlignment="Center"
                         FontSize="20"
                         Text="紧" />
                     <TextBlock
